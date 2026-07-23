@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英語 不規則動詞 フラッシュカード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center p-4">
+<h1 class="text-xl font-bold text-center mt-4 mb-2">英語 不規則動詞 活用フラッシュカード</h1>
+<p class="text-gray-400 text-center text-sm mb-4">原形・過去形・過去分詞の3形変化をマスターしよう</p>
+
+<div class="max-w-md w-full">
+  <div class="flex flex-wrap gap-2 mb-4 justify-center">
+    <select id="groupFilter" class="bg-gray-700 rounded-lg px-3 py-2 text-sm" aria-label="グループフィルター">
+      <option value="all">全グループ</option>
+      <option value="A">グループA（AAA型）</option>
+      <option value="B">グループB（ABA型）</option>
+      <option value="C">グループC（ABC型）</option>
+    </select>
+    <button id="shuffleBtn" class="bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded-lg text-sm" aria-label="シャッフル">シャッフル</button>
+    <button id="quizBtn" class="bg-purple-700 hover:bg-purple-600 px-3 py-2 rounded-lg text-sm" aria-label="クイズモード">クイズモード</button>
+  </div>
+
+  <div class="text-xs text-center text-gray-500 mb-2">
+    <span id="cardNum">1</span>/<span id="cardTotal">-</span>
+    &nbsp;|&nbsp; 正解率: <span id="accuracy" class="text-green-400">-</span>
+  </div>
+
+  <div id="card" class="bg-gray-800 border border-gray-700 rounded-2xl p-6 mb-4 cursor-pointer select-none" role="button" tabindex="0" aria-label="カードをタップで裏面表示">
+    <div class="text-xs text-gray-400 mb-1" id="cardGroup"></div>
+    <div class="text-center mb-4">
+      <div class="text-3xl font-bold text-white" id="cardBase"></div>
+      <div class="text-sm text-gray-400" id="cardMeaning"></div>
+    </div>
+    <div id="cardFront" class="text-center">
+      <div class="grid grid-cols-2 gap-2 text-sm text-gray-600">
+        <div class="border border-dashed border-gray-700 rounded-lg p-3">
+          <div class="text-xs text-gray-500 mb-1">過去形</div>
+          <div>???</div>
+        </div>
+        <div class="border border-dashed border-gray-700 rounded-lg p-3">
+          <div class="text-xs text-gray-500 mb-1">過去分詞</div>
+          <div>???</div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-600 mt-3">タップで答えを確認</div>
+    </div>
+    <div id="cardBack" class="hidden">
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <div class="bg-blue-900 border border-blue-700 rounded-lg p-3 text-center">
+          <div class="text-xs text-blue-300 mb-1">過去形 (Past)</div>
+          <div class="font-bold text-lg text-blue-200" id="cardPast"></div>
+        </div>
+        <div class="bg-purple-900 border border-purple-700 rounded-lg p-3 text-center">
+          <div class="text-xs text-purple-300 mb-1">過去分詞 (Past Participle)</div>
+          <div class="font-bold text-lg text-purple-200" id="cardPP"></div>
+        </div>
+      </div>
+      <div class="bg-gray-700 rounded-lg p-3 mt-2 text-xs">
+        <div class="text-gray-400 mb-1">例文:</div>
+        <div class="text-gray-200 italic" id="cardExample"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz input area -->
+  <div id="quizInput" class="hidden mb-4">
+    <div class="grid grid-cols-2 gap-2 mb-2">
+      <div>
+        <label class="text-xs text-gray-400">過去形</label>
+        <input type="text" id="pastInput" class="w-full bg-gray-700 rounded-lg px-3 py-2 mt-1 text-sm" placeholder="過去形を入力" aria-label="過去形入力">
+      </div>
+      <div>
+        <label class="text-xs text-gray-400">過去分詞</label>
+        <input type="text" id="ppInput" class="w-full bg-gray-700 rounded-lg px-3 py-2 mt-1 text-sm" placeholder="過去分詞を入力" aria-label="過去分詞入力">
+      </div>
+    </div>
+    <button id="checkBtn" class="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-2 rounded-lg" aria-label="答え合わせ">答え合わせ</button>
+  </div>
+
+  <div id="feedback" class="hidden text-center py-2 rounded-xl mb-3 text-sm font-bold"></div>
+
+  <div class="flex gap-3 justify-center">
+    <button id="prevBtn" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg" aria-label="前">← 前</button>
+    <button id="nextBtn" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg" aria-label="次">次 →</button>
+  </div>
+</div>
+
+<script>
+const verbs = [
+  // Group A (AAA) - same form
+  { base:'cut', past:'cut', pp:'cut', meaning:'切る', group:'A', example:'She cut the cake yesterday.' },
+  { base:'put', past:'put', pp:'put', meaning:'置く', group:'A', example:'He put the book on the desk.' },
+  { base:'hit', past:'hit', pp:'hit', meaning:'打つ', group:'A', example:'The ball hit the window.' },
+  { base:'set', past:'set', pp:'set', meaning:'設定する', group:'A', example:'She set the alarm for 6 AM.' },
+  { base:'let', past:'let', pp:'let', meaning:'させる', group:'A', example:'He let me borrow his car.' },
+  // Group B (ABA) - past and base same
+  { base:'come', past:'came', pp:'come', meaning:'来る', group:'B', example:'She has come back home.' },
+  { base:'run', past:'ran', pp:'run', meaning:'走る', group:'B', example:'I have run 5km today.' },
+  { base:'become', past:'became', pp:'become', meaning:'なる', group:'B', example:'He has become a doctor.' },
+  // Group C (ABC) - all different
+  { base:'go', past:'went', pp:'gone', meaning:'行く', group:'C', example:'She has gone to Japan.' },
+  { base:'be', past:'was/were', pp:'been', meaning:'ある/いる', group:'C', example:'I have been busy lately.' },
+  { base:'see', past:'saw', pp:'seen', meaning:'見る', group:'C', example:'Have you seen this movie?' },
+  { base:'do', past:'did', pp:'done', meaning:'する', group:'C', example:'I have done my homework.' },
+  { base:'eat', past:'ate', pp:'eaten', meaning:'食べる', group:'C', example:'She has eaten sushi before.' },
+  { base:'take', past:'took', pp:'taken', meaning:'取る/持つ', group:'C', example:'He has taken the medicine.' },
+  { base:'give', past:'gave', pp:'given', meaning:'与える', group:'C', example:'She gave me a gift.' },
+  { base:'write', past:'wrote', pp:'written', meaning:'書く', group:'C', example:'I have written three reports.' },
+  { base:'speak', past:'spoke', pp:'spoken', meaning:'話す', group:'C', example:'She has spoken to the manager.' },
+  { base:'know', past:'knew', pp:'known', meaning:'知る', group:'C', example:'I have known him for years.' },
+  { base:'think', past:'thought', pp:'thought', meaning:'考える', group:'C', example:'I thought about it all night.' },
+  { base:'buy', past:'bought', pp:'bought', meaning:'買う', group:'C', example:'She bought a new phone.' },
+  { base:'bring', past:'brought', pp:'brought', meaning:'持ってくる', group:'C', example:'He brought flowers for her.' },
+  { base:'teach', past:'taught', pp:'taught', meaning:'教える', group:'C', example:'She taught English for 10 years.' },
+  { base:'catch', past:'caught', pp:'caught', meaning:'捕まえる', group:'C', example:'The police caught the thief.' },
+  { base:'make', past:'made', pp:'made', meaning:'作る', group:'C', example:'He made dinner for the family.' },
+  { base:'say', past:'said', pp:'said', meaning:'言う', group:'C', example:'She said she would come.' },
+  { base:'have', past:'had', pp:'had', meaning:'持つ', group:'C', example:'I had a great time there.' },
+  { base:'get', past:'got', pp:'got/gotten', meaning:'得る', group:'C', example:'She got a promotion last year.' },
+  { base:'find', past:'found', pp:'found', meaning:'見つける', group:'C', example:'I have found the key.' },
+  { base:'feel', past:'felt', pp:'felt', meaning:'感じる', group:'C', example:'She felt happy about the news.' },
+  { base:'begin', past:'began', pp:'begun', meaning:'始める', group:'C', example:'The meeting has already begun.' },
+];
+
+let filtered = [...verbs], current = 0, flipped = false, quizMode = false, correct = 0, total = 0;
+
+function getFiltered() {
+  const g = document.getElementById('groupFilter').value;
+  return g==='all' ? [...verbs] : verbs.filter(v=>v.group===g);
+}
+
+function showCard() {
+  const v = filtered[current];
+  document.getElementById('cardNum').textContent = current+1;
+  document.getElementById('cardTotal').textContent = filtered.length;
+  document.getElementById('cardGroup').textContent = { A:'グループA (AAA型: 原形=過去形=過去分詞)', B:'グループB (ABA型: 過去分詞=原形)', C:'グループC (ABC型: 全て異なる)' }[v.group];
+  document.getElementById('cardBase').textContent = v.base;
+  document.getElementById('cardMeaning').textContent = v.meaning;
+  document.getElementById('feedback').classList.add('hidden');
+  flipped = false;
+
+  if (quizMode) {
+    document.getElementById('cardFront').classList.remove('hidden');
+    document.getElementById('cardBack').classList.add('hidden');
+    document.getElementById('quizInput').classList.remove('hidden');
+    document.getElementById('pastInput').value = '';
+    document.getElementById('ppInput').value = '';
+    document.getElementById('checkBtn').disabled = false;
+  } else {
+    document.getElementById('quizInput').classList.add('hidden');
+    document.getElementById('cardFront').classList.remove('hidden');
+    document.getElementById('cardBack').classList.add('hidden');
+  }
+}
+
+function reveal() {
+  const v = filtered[current];
+  document.getElementById('cardPast').textContent = v.past;
+  document.getElementById('cardPP').textContent = v.pp;
+  document.getElementById('cardExample').textContent = v.example;
+  document.getElementById('cardFront').classList.add('hidden');
+  document.getElementById('cardBack').classList.remove('hidden');
+  flipped = true;
+}
+
+document.getElementById('card').addEventListener('click', () => { if(!quizMode && !flipped) reveal(); });
+document.getElementById('card').addEventListener('keydown', e => { if(e.key==='Enter'&&!quizMode&&!flipped) reveal(); });
+
+document.getElementById('checkBtn').addEventListener('click', () => {
+  const v = filtered[current];
+  const pastAns = document.getElementById('pastInput').value.trim().toLowerCase();
+  const ppAns = document.getElementById('ppInput').value.trim().toLowerCase();
+  const pastCorrect = pastAns === v.past.toLowerCase();
+  const ppCorrect = ppAns === v.pp.toLowerCase().replace('/gotten','').split('/')[0] || ppAns === v.pp.toLowerCase();
+  total++;
+  const allCorrect = pastCorrect && ppCorrect;
+  if (allCorrect) correct++;
+  document.getElementById('accuracy').textContent = total>0 ? Math.round(correct/total*100)+'%' : '-';
+  document.getElementById('checkBtn').disabled = true;
+  reveal();
+  const fb = document.getElementById('feedback');
+  fb.classList.remove('hidden');
+  let msg = '';
+  if (allCorrect) msg = '✅ 完璧！';
+  else if (pastCorrect) msg = `⚠️ 過去形○ / 過去分詞は「${v.pp}」`;
+  else if (ppCorrect) msg = `⚠️ 過去分詞○ / 過去形は「${v.past}」`;
+  else msg = `❌ 過去形:「${v.past}」/ 過去分詞:「${v.pp}」`;
+  fb.textContent = msg;
+  fb.className = 'text-center py-2 rounded-xl mb-3 text-sm font-bold ' + (allCorrect?'bg-green-900 text-green-200':'bg-red-900 text-red-200');
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => { current=(current+1)%filtered.length; showCard(); });
+document.getElementById('prevBtn').addEventListener('click', () => { current=(current-1+filtered.length)%filtered.length; showCard(); });
+document.getElementById('shuffleBtn').addEventListener('click', () => { filtered=filtered.sort(()=>Math.random()-.5); current=0; showCard(); });
+document.getElementById('quizBtn').addEventListener('click', () => {
+  quizMode=!quizMode;
+  document.getElementById('quizBtn').textContent = quizMode?'学習モード':'クイズモード';
+  document.getElementById('quizBtn').className = quizMode?'bg-green-700 hover:bg-green-600 px-3 py-2 rounded-lg text-sm':'bg-purple-700 hover:bg-purple-600 px-3 py-2 rounded-lg text-sm';
+  showCard();
+});
+document.getElementById('groupFilter').addEventListener('change', () => { filtered=getFiltered(); current=0; showCard(); });
+
+showCard();
+</script>
+</body>
+</html>
